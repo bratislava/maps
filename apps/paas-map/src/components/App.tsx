@@ -134,13 +134,13 @@ export const App = () => {
 
   useEffect(() => {
     if (
-      rawAssistantsData &&
-      rawParkomatsData &&
-      rawPartnersData &&
-      rawParkingLotsData &&
-      rawBranchesData &&
-      rawUdrData &&
-      rawOdpData &&
+      rawAssistantsData ||
+      rawParkomatsData ||
+      rawPartnersData ||
+      rawParkingLotsData ||
+      rawBranchesData ||
+      rawUdrData ||
+      rawOdpData ||
       rawZonesData
     ) {
       const { markersData, udrData, odpData, zonesData } = processData({

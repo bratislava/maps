@@ -139,42 +139,61 @@ export const App = () => {
   });
 
   useEffect(() => {
+    const controller = new AbortController();
+
     fetch(STRAPI_NOTIFICATIONS_URL, {
       method: "GET",
       headers: {
         Accept: "application/json",
       },
+      signal: controller.signal,
     })
-      .then((response) => response.json())
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+      })
       .then((response) => {
         // Strapi 5 returns { data: null } when the single type has no published entry
-        if (response.data) setStrapiNotification(response.data);
+        if (response?.data) setStrapiNotification(response.data);
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          console.error("Failed to fetch Strapi notifications:", error);
+        }
       });
+
+    return () => controller.abort();
   }, []);
 
   useEffect(() => {
     if (
-      rawDisordersData &&
-      rawDigupsAndClosuresData &&
+      rawDisordersData ||
+      rawDigupsAndClosuresData ||
       rawOldTownData
-      // rawRepairsPointsData &&
+      // rawRepairsPointsData ||
       // rawRepairsPolygonsData
     ) {
-      const mergedDigupsAndClosuresData = {
-        ...rawDigupsAndClosuresData,
-        // TODO originally it seemed we can treat oldTownData the same as digups and closures, but we need to be concious of their gis origin when we later request documents for feature details
-        // TODO rewrite the process data, abstract digups/closures mapping and use it separately 0on mergedDigupsAndCLosuresData and oldTownData, indead of using oldTownMarker in feature detail
-        features: [
-          ...(rawDigupsAndClosuresData?.features || []),
-          ...(rawOldTownData?.features?.map((f) => ({
-            ...f,
-            properties: {
-              ...f.properties,
-              __oldTownMarker: true,
-            },
-          })) || []),
-        ],
-      };
+      const mergedDigupsAndClosuresData: FeatureCollection | null =
+        rawDigupsAndClosuresData || rawOldTownData
+          ? {
+              ...(rawDigupsAndClosuresData ?? rawOldTownData),
+              type: "FeatureCollection",
+              // TODO originally it seemed we can treat oldTownData the same as digups and closures, but we need to be concious of their gis origin when we later request documents for feature details
+              // TODO rewrite the process data, abstract digups/closures mapping and use it separately 0on mergedDigupsAndCLosuresData and oldTownData, indead of using oldTownMarker in feature detail
+              features: [
+                ...(rawDigupsAndClosuresData?.features || []),
+                ...(rawOldTownData?.features?.map((f) => ({
+                  ...f,
+                  properties: {
+                    ...f.properties,
+                    __oldTownMarker: true,
+                  },
+                })) || []),
+              ],
+            }
+          : null;
       const {
         markersData,
         // repairsPolygonsData,

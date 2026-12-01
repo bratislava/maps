@@ -65,12 +65,12 @@ export const CvickoMarker = ({
   }, [featureName]);
 
   const IconComponent = useMemo(() => {
-    return cvickoIdToIconComponentObject[featureName] ?? {};
+    return cvickoIdToIconComponentObject[featureName] ?? null;
   }, [featureName]);
 
   return (
     <>
-      {isLargeIcon && (
+      {isLargeIcon && IconComponent && (
         <Marker feature={feature} baseZoom={15} isRelativeToZoom onClick={onClick}>
           <div className="relative flex items-center justify-center">
             <motion.div
