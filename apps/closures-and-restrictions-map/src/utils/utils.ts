@@ -10,6 +10,11 @@ import type {
   TStatus,
 } from "../types/featureTypes";
 
+const EMPTY_FEATURE_COLLECTION: FeatureCollection = {
+  type: "FeatureCollection",
+  features: [],
+};
+
 // removed from params at some point were the following:
 // rawRepairsPointsData,
 // rawRepairsPolygonsData,
@@ -23,9 +28,12 @@ export const processData = ({ rawDisordersData, rawDigupsAndClosuresData }: IPro
       : "done";
   };
 
+  const disordersInput = rawDisordersData ?? EMPTY_FEATURE_COLLECTION;
+  const digupsAndClosuresInput = rawDigupsAndClosuresData ?? EMPTY_FEATURE_COLLECTION;
+
   const disordersData: FeatureCollection = addDistrictPropertyToLayer({
-    ...rawDisordersData,
-    features: rawDisordersData.features.map((feature) => {
+    ...disordersInput,
+    features: (disordersInput.features ?? []).map((feature) => {
       const originalProperties = { ...(feature.properties as IDisorderOriginalProps) };
 
       const startTimestamp = originalProperties.datum_vzniku_poruchy;
@@ -33,9 +41,9 @@ export const processData = ({ rawDisordersData, rawDigupsAndClosuresData }: IPro
 
       // long names shortned by gis, there's no nice way currently so using this hack
       let owner = originalProperties.ine_vlastnik || originalProperties?.vlastnik_spravca_vedenia;
-      if (owner.startsWith("Bratislavská vodárenská")) {
+      if (owner?.startsWith("Bratislavská vodárenská")) {
         owner = "Bratislavská vodárenská spoločnosť, a.s.";
-      } else if (owner.startsWith("Západoslovenská distribučná")) {
+      } else if (owner?.startsWith("Západoslovenská distribučná")) {
         owner = "Západoslovenská distribučná, a.s.";
       }
 
@@ -52,7 +60,7 @@ export const processData = ({ rawDisordersData, rawDigupsAndClosuresData }: IPro
         width: originalProperties?.sirka_vykopu_m,
         length: originalProperties?.dlzka_vykopu_m,
         owner,
-        type: originalProperties.druh_vedenia.split(","),
+        type: originalProperties.druh_vedenia ? originalProperties.druh_vedenia.split(",") : [],
         layer: "disorders",
         icon: "disorder",
         displayFeature: true,
@@ -67,8 +75,8 @@ export const processData = ({ rawDisordersData, rawDigupsAndClosuresData }: IPro
   });
 
   const digupsAndClosuresData: FeatureCollection = addDistrictPropertyToLayer({
-    ...rawDigupsAndClosuresData,
-    features: rawDigupsAndClosuresData.features.map((feature) => {
+    ...digupsAndClosuresInput,
+    features: (digupsAndClosuresInput.features ?? []).map((feature) => {
       const originalProperties = {
         ...(feature.properties as IDigupsAndClosuresOriginalProps | IOldTownOriginalProps),
       };
@@ -81,16 +89,16 @@ export const processData = ({ rawDisordersData, rawDigupsAndClosuresData }: IPro
       const endTimestamp = originalProperties.termin_finalnej_upravy;
 
       let investor = originalProperties.ine_investor || originalProperties?.investor;
-      if (investor.startsWith("Bratislavská vodárenská")) {
+      if (investor?.startsWith("Bratislavská vodárenská")) {
         investor = "Bratislavská vodárenská spoločnosť, a.s.";
-      } else if (investor.startsWith("Západoslovenská distribučná")) {
+      } else if (investor?.startsWith("Západoslovenská distribučná")) {
         investor = "Západoslovenská distribučná, a.s.";
       }
 
       let contractor = originalProperties.ine_zhotovitel || originalProperties?.zhotovitel;
-      if (investor.startsWith("Bratislavská vodárenská")) {
+      if (investor?.startsWith("Bratislavská vodárenská")) {
         contractor = "Bratislavská vodárenská spoločnosť, a.s.";
-      } else if (contractor.startsWith("Západoslovenská distribučná")) {
+      } else if (contractor?.startsWith("Západoslovenská distribučná")) {
         contractor = "Západoslovenská distribučná, a.s.";
       }
 
@@ -101,7 +109,9 @@ export const processData = ({ rawDisordersData, rawDigupsAndClosuresData }: IPro
         startTime: originalProperties.cas_vzniku,
         endTime: originalProperties.cas_odstranenia,
         status: setStatus(startTimestamp, endTimestamp),
-        type: originalProperties.druh_rozkopavky.split(","),
+        type: originalProperties.druh_rozkopavky
+          ? originalProperties.druh_rozkopavky.split(",")
+          : [],
         subject: originalProperties?.predmet_nadpis,
         address: originalProperties?.adresa_rozkopavky,
         fullSize: originalProperties?.rozmery_vykopu_v_m2,

@@ -43,29 +43,41 @@ export const getIsHomepageFromQuery = (query: string | null): boolean => {
 export const generateRawWorkoutData = (workouts: Array<IWorkout>): FeatureCollection<Point> => {
   const workoutData: FeatureCollection<Point> = {
     type: "FeatureCollection",
-    features: []
-  }
+    features: [],
+  };
 
-  workoutData.features = workouts.map((workout, i) => {
-    return {
-      type: "Feature",
-      geometry: {
-        type: "Point",
-        coordinates: [workout.longitude, workout.latitude],
-      },
-      properties: {
-        id: i + 1,
-        name: workout.nazov,
-        category: workout.kategoriaSportoviska,
-        tags: workout.sport.split(', '),
-        location: workout.umiestnenie,
-        website: workout.webLink,
-        wantToWorkout: "https://cvicko.sk",
-        photo: workout.fotka?.formats?.small?.url,
-        navigate: workout.navigovatLink,
-      },
-    }
-  })
+  workoutData.features = workouts
+    .filter(
+      (workout) =>
+        workout &&
+        typeof workout.longitude === "number" &&
+        typeof workout.latitude === "number" &&
+        Number.isFinite(workout.longitude) &&
+        Number.isFinite(workout.latitude),
+    )
+    .map((workout, i) => {
+      return {
+        type: "Feature",
+        geometry: {
+          type: "Point",
+          coordinates: [workout.longitude, workout.latitude],
+        },
+        properties: {
+          id: i + 1,
+          name: workout.nazov,
+          category: workout.kategoriaSportoviska,
+          tags:
+            typeof workout.sport === "string" && workout.sport.length > 0
+              ? workout.sport.split(", ")
+              : [],
+          location: workout.umiestnenie,
+          website: workout.webLink,
+          wantToWorkout: "https://cvicko.sk",
+          photo: workout.fotka?.formats?.small?.url,
+          navigate: workout.navigovatLink,
+        },
+      };
+    });
 
   return workoutData;
-}
+};

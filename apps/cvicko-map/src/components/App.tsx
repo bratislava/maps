@@ -89,18 +89,39 @@ export const App = () => {
   }, [selectedFeature, selectedFountain]);
 
   useEffect(() => {
+    const controller = new AbortController();
+
     fetch(queryWorkouts, {
       method: "GET",
       headers: {
         Accept: "application/json",
       },
+      signal: controller.signal,
     })
-      .then((response) => response.json())
-      .then((response) => JSON.stringify(setRawDataCvicko(response.data)));
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status} ${response.statusText}`);
+        }
+        return response.json();
+      })
+      .then((response) => {
+        if (Array.isArray(response?.data)) {
+          setRawDataCvicko(response.data);
+        } else {
+          console.warn("Unexpected workouts response format from Strapi", response);
+        }
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          console.error("Failed to fetch workouts data:", error);
+        }
+      });
+
+    return () => controller.abort();
   }, []);
 
   useEffect(() => {
-    if (rawDataCvicko) {
+    if (Array.isArray(rawDataCvicko)) {
       const data = generateRawWorkoutData(rawDataCvicko);
 
       setCvickoData(data);

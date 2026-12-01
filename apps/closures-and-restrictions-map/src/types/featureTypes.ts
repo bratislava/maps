@@ -38,8 +38,8 @@ type TCityDistrict =
 type TClosure = "čiastočná" | "úplná" | "žiadna";
 
 export interface IProcessDataProps {
-  rawDisordersData: FeatureCollection;
-  rawDigupsAndClosuresData: FeatureCollection;
+  rawDisordersData?: FeatureCollection | null;
+  rawDigupsAndClosuresData?: FeatureCollection | null;
   // rawRepairsPointsData: FeatureCollection;
   // rawRepairsPolygonsData: FeatureCollection;
 }

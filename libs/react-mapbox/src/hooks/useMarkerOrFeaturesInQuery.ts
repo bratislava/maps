@@ -30,7 +30,6 @@ export const useMarkerOrFeaturesInQuery = ({
   // sets marker from query on initial markersData load
   useEffect(() => {
     if (isInitialMarkerSet || !markersData?.features?.length) return;
-    setIsInitialMarkerSet(true);
     try {
       const urlParams = new URLSearchParams(window.location.hash.substring(1));
       const markerId = urlParams.get('marker');
@@ -42,7 +41,7 @@ export const useMarkerOrFeaturesInQuery = ({
             'Trying to set marker without setSelectedMarkerAndZoom function',
           );
         const marker = markersData.features.find(
-          (marker) => marker.id === markerId,
+          (marker) => `${marker.id}` === markerId,
         );
         if (
           marker &&
@@ -50,6 +49,7 @@ export const useMarkerOrFeaturesInQuery = ({
             marker.geometry.type === 'MultiPoint')
         ) {
           setSelectedMarkerAndZoom(marker as Feature<Point>, parsedZoom);
+          setIsInitialMarkerSet(true);
         }
       } else if (featuresIds.length) {
         if (!setSelectedFeaturesAndZoom)
@@ -59,9 +59,15 @@ export const useMarkerOrFeaturesInQuery = ({
         const features = markersData.features.filter((feature) =>
           featuresIds.includes(`${feature.id}`),
         );
-        setSelectedFeaturesAndZoom(features, parsedZoom);
+        if (features.length > 0) {
+          setSelectedFeaturesAndZoom(features, parsedZoom);
+          setIsInitialMarkerSet(true);
+        }
+      } else {
+        setIsInitialMarkerSet(true);
       }
     } catch (error) {
+      setIsInitialMarkerSet(true);
       console.error(
         'Error when setting initial location on the map- please provide the log below to support email address provided on the page.',
       );
@@ -76,7 +82,13 @@ export const useMarkerOrFeaturesInQuery = ({
 
   // puts selected marker's id into url query
   useEffect(() => {
-    if (!isInitialMarkerSet) return;
+    if (!isInitialMarkerSet) {
+      if (selectedMarker?.id || selectedFeatures?.length) {
+        setIsInitialMarkerSet(true);
+      } else {
+        return;
+      }
+    }
     const urlParams = new URLSearchParams(window.location.hash.substring(1));
     if (selectedMarker?.id) {
       urlParams.set('marker', selectedMarker.id.toString());
